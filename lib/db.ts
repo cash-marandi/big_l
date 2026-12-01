@@ -1,23 +1,11 @@
 // ============================================================================
-// MongoDB-backed data store (synchronous API, background write-through).
+// MongoDB-backed data store (synchronous API, in-memory cache + write-through).
 // ============================================================================
-
-import {
-  MongoClient,
-  type Db,
-  type Collection as MongoCollection,
-  type Document,
-} from "mongodb";
+import { MongoClient, type Db, type Collection as MongoCollection, type Document } from "mongodb";
 import { randomUUID } from "crypto";
 
 /* -------------------------------- Entities -------------------------------- */
-
-export interface Permissions {
-  modules: string[];
-  scope: string;
-  viewFinancials: boolean;
-}
-
+export interface Permissions { modules: string[]; scope: string; viewFinancials: boolean; }
 export interface User {
   id: string; email: string; passwordHash: string; name: string; role: string;
   phone?: string | null; avatar?: string | null; active: boolean; clientId?: string | null;
@@ -51,8 +39,8 @@ export interface InvoiceItem { id: string; invoiceId: string; description: strin
 export interface Payment { id: string; invoiceId: string; amount: number; method: string; reference?: string | null; note?: string | null; paidAt: string }
 export interface Invoice {
   id: string; number: string; title: string; clientId?: string | null; projectId?: string | null; jobCardId?: string | null;
-  quoteId?: string | null; milestone?: string | null; changeOrderId?: string | null; status: string; issueDate: string;
-  dueDate?: string | null; subtotal: number; tax: number; total: number; paid: number; notes?: string | null; createdAt: string; updatedAt: string;
+  quoteId?: string | null; milestone?: string | null; status: string; issueDate: string; dueDate?: string | null;
+  subtotal: number; tax: number; total: number; paid: number; notes?: string | null; createdAt: string; updatedAt: string;
 }
 export interface DocumentRec {
   id: string; name: string; category: string; projectId?: string | null; jobCardId?: string | null; clientId?: string | null;
@@ -62,7 +50,8 @@ export interface DocumentRec {
 export interface InspectionItem { id: string; inspectionId: string; category: string; description: string; status: string; photoPaths?: string | null; createdAt: string }
 export interface Inspection {
   id: string; projectId: string; title: string; date: string; inspectorId?: string | null; location?: string | null;
-  latitude?: number | null; longitude?: number | null; weather?: string | null; summary?: string | null; status: string; createdAt: string; updatedAt: string;
+  latitude?: number | null; longitude?: number | null; weather?: string | null; summary?: string | null; status: string;
+  createdAt: string; updatedAt: string;
 }
 export interface Notification { id: string; userId: string; title: string; message?: string | null; type: string; link?: string | null; read: boolean; createdAt: string }
 export interface ActivityLog { id: string; userId?: string | null; action: string; entity?: string | null; entityId?: string | null; meta?: string | null; createdAt: string }
@@ -100,20 +89,38 @@ export interface RFI {
   id: string; projectId: string; jobCardId?: string | null; drawingId?: string | null; question: string; answer?: string | null;
   status: string; askedBy?: string | null; answeredBy?: string | null; createdAt: string; updatedAt: string;
 }
-export interface ProjectActivity { id: string; projectId: string; jobCardId?: string | null; userId?: string | null; type: string; message: string; meta?: string | null; createdAt: string }
-export interface StageTemplate { id: string; name: string; description?: string | null; type: string; stages: string; isDefault: boolean; createdAt: string }
+export interface ProjectActivity {
+  id: string; projectId: string; jobCardId?: string | null; userId?: string | null; type: string; message: string; meta?: string | null; createdAt: string;
+}
+export interface StageTemplate {
+  id: string; name: string; description?: string | null; type: string; stages: string; isDefault: boolean; createdAt: string;
+}
+
+/* --------------------------- Website content ------------------------------ */
+export interface BlogPost {
+  id: string; title: string; slug: string; excerpt: string; body: string; category: string;
+  coverImage?: string | null; published: boolean; author?: string | null; createdAt: string; updatedAt: string;
+}
+export interface PortfolioItem {
+  id: string; title: string; category: string; location?: string | null; description: string;
+  year?: string | null; client?: string | null; image?: string | null; featured: boolean; createdAt: string; updatedAt: string;
+}
+export interface WebTeamMember {
+  id: string; name: string; title: string; bio?: string | null; photo?: string | null;
+  order: number; active: boolean; createdAt: string; updatedAt: string;
+}
 
 export const COLLECTIONS = [
   "users", "sessions", "clients", "leads", "projects", "tasks", "quotes", "quoteItems",
   "invoices", "invoiceItems", "payments", "documents", "inspections", "inspectionItems",
   "notifications", "activityLogs", "settings", "shareLinks", "shareRequests", "jobCards",
   "drawings", "transmittals", "changeOrders", "rfis", "projectActivity", "stageTemplates",
+  "blogPosts", "portfolioItems", "webTeam",
 ] as const;
 
 export type Collection = (typeof COLLECTIONS)[number];
 
 /* ------------------------------ Connection -------------------------------- */
-
 interface MongoState { client: MongoClient; db: Db; cache: Map<string, Document[]>; loaded: Set<string> }
 const GLOBAL_KEY = "__sg_mongo_store__";
 function state(): MongoState | undefined {
@@ -133,8 +140,7 @@ export async function connectDB(): Promise<void> {
   await Promise.all(COLLECTIONS.map(async (c) => {
     const docs = await db.collection(c).find({}).toArray();
     const arr = docs.map(stripId).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
-    cache.set(c, arr);
-    loaded.add(c);
+    cache.set(c, arr); loaded.add(c);
   }));
   (globalThis as unknown as Record<string, MongoState>)[GLOBAL_KEY] = { client, db, cache, loaded };
 }
@@ -163,13 +169,6 @@ export function id(): string { return randomUUID(); }
 export function now(): string { return new Date().toISOString(); }
 
 /* --------------------------------- Store ---------------------------------- */
-
-function stripUndefined(obj: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(obj)) if (v !== undefined) out[k] = v;
-  return out;
-}
-
 export const store = {
   all<T = any>(c: Collection): T[] { return arr(c) as unknown as T[]; },
   find<T = any>(c: Collection, pred: (row: T) => boolean): T[] { return (arr(c) as unknown as T[]).filter(pred); },
@@ -179,10 +178,9 @@ export const store = {
   },
   insert<T = any>(c: Collection, data: Partial<T> & Record<string, any>): T & { id: string; createdAt: string } {
     const ts = now();
-    const doc: Document = { ...data, id: (data.id as string) || id(), createdAt: (data.createdAt as string) || ts };
-    arr(c).unshift(doc);
-    enqueue(() => coll(c).insertOne({ ...doc }));
-    return doc as T & { id: string; createdAt: string };
+    const row: Document = { ...data, id: (data.id as string) || id(), createdAt: (data.createdAt as string) || ts };
+    arr(c).unshift(row); enqueue(() => coll(c).insertOne({ ...row }));
+    return row as T & { id: string; createdAt: string };
   },
   insertMany<T = any>(c: Collection, items: (Partial<T> & Record<string, any>)[]): (T & { id: string; createdAt: string })[] {
     const ts = now();
@@ -195,14 +193,11 @@ export const store = {
     const list = arr(c);
     const idx = list.findIndex((r) => r.id === rowId);
     if (idx === -1) return undefined;
-    const clean = stripUndefined(patch as Record<string, unknown>);
     const updatedAt = now();
-    const merged: Document = { ...(list[idx] as Document), ...clean, updatedAt };
-    list[idx] = merged;
-    const set: Document = { ...clean, updatedAt };
-    delete set.id; delete set.createdAt;
+    list[idx] = { ...list[idx], ...patch, updatedAt } as Document;
+    const set: Document = { ...patch, updatedAt }; delete set.id; delete set.createdAt;
     enqueue(() => coll(c).updateOne({ id: rowId } as Document, { $set: set }));
-    return merged as T & { id: string };
+    return list[idx] as T & { id: string };
   },
   remove(c: Collection, rowId: string): boolean {
     const list = arr(c);
@@ -216,9 +211,7 @@ export const store = {
     const list = arr(c);
     let removed = 0;
     const ids: string[] = [];
-    for (let i = list.length - 1; i >= 0; i--) {
-      if (pred(list[i])) { ids.push(String(list[i].id)); list.splice(i, 1); removed++; }
-    }
+    for (let i = list.length - 1; i >= 0; i--) { if (pred(list[i])) { ids.push(String(list[i].id)); list.splice(i, 1); removed++; } }
     if (ids.length) enqueue(() => coll(c).deleteMany({ id: { $in: ids } } as Document));
     return removed;
   },

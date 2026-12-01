@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Users, FolderKanban, FileText, Receipt, Building2,
-  ClipboardCheck, FolderOpen, BarChart3, Sparkles, Settings, X, HardHat, Ruler, Send, Wand2,
+  ClipboardCheck, FolderOpen, BarChart3, Sparkles, Settings, X, HardHat, Ruler, Send, Image,
 } from "lucide-react";
 import { Avatar } from "@/components/dashboard/ui";
 import { can } from "@/lib/permissions";
@@ -13,9 +13,15 @@ import type { ShellUser } from "@/components/dashboard/DashboardShell";
 interface NavItem { href: string; label: string; icon: typeof LayoutDashboard; module: string }
 
 const simpleItems: NavItem[] = [
-  { href: "/dashboard/simple", label: "Today", icon: Wand2, module: "projects" },
+  { href: "/dashboard/simple", label: "Today", icon: Sparkles, module: "projects" },
   { href: "/dashboard/simple/new", label: "New Job", icon: Sparkles, module: "projects" },
   { href: "/dashboard/simple/jobs", label: "Jobs", icon: FolderKanban, module: "projects" },
+];
+
+const websiteItems: NavItem[] = [
+  { href: "/dashboard/website/blog", label: "Blog Posts", icon: FileText, module: "settings" },
+  { href: "/dashboard/website/portfolio", label: "Portfolio", icon: Image, module: "settings" },
+  { href: "/dashboard/website/team", label: "Website Team", icon: Users, module: "settings" },
 ];
 
 const navItems: NavItem[] = [
@@ -40,6 +46,7 @@ export default function Sidebar({ user, mobileOpen, onClose }: { user: ShellUser
   const isActive = (href: string) => href === "/dashboard" ? pathname === "/dashboard" : pathname === href || pathname.startsWith(href + "/");
 
   const simple = simpleItems.filter((i) => can(user, i.module));
+  const website = websiteItems.filter((i) => can(user, i.module));
   const items = navItems.filter((i) => can(user, i.module));
 
   const renderItem = (item: NavItem) => {
@@ -51,6 +58,8 @@ export default function Sidebar({ user, mobileOpen, onClose }: { user: ShellUser
       </Link>
     );
   };
+  const heading = (label: string) => <p className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--sand-beige)]/70">{label}</p>;
+  const divider = <div className="my-2 border-t border-white/10" />;
 
   return (
     <>
@@ -63,13 +72,8 @@ export default function Sidebar({ user, mobileOpen, onClose }: { user: ShellUser
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1 dash-scroll">
-          {simple.length > 0 && (
-            <>
-              <p className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--sand-beige)]/70">Simple Mode</p>
-              {simple.map(renderItem)}
-              <div className="my-2 border-t border-white/10" />
-            </>
-          )}
+          {simple.length > 0 && <>{heading("Simple Mode")}{simple.map(renderItem)}{divider}</>}
+          {website.length > 0 && <>{heading("Website")}{website.map(renderItem)}{divider}</>}
           {items.map(renderItem)}
         </nav>
 
