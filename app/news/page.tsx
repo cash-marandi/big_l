@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Calendar, ArrowUpRight } from "lucide-react";
-import { store } from "@/lib/db";
+import { Calendar } from "lucide-react";
+import { store, connectDB } from "@/lib/db";
 import { formatDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "News & Insights | Select Group",
-  description: "Latest news, project updates and insights from Select Group (Pty) Ltd.",
+  description: "Latest news and updates from Select Group (Pty) Ltd.",
 };
 
-export default function NewsPage() {
+export default async function NewsPage() {
+  await connectDB();
   const posts = store
     .all("blogPosts")
     .filter((p) => p.published)

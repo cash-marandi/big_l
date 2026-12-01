@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { MapPin } from "lucide-react";
-import { store } from "@/lib/db";
+import { store, connectDB } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -8,7 +8,8 @@ export const metadata: Metadata = {
   description: "Explore completed engineering projects by Select Group (Pty) Ltd.",
 };
 
-export default function PortfolioPage() {
+export default async function PortfolioPage() {
+  await connectDB();
   const items = store.all("portfolioItems").sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 
   return (

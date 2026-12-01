@@ -7,11 +7,13 @@ import ClientLogos from "@/components/sections/ClientLogos";
 import News from "@/components/sections/News";
 import ContactCTA from "@/components/sections/ContactCTA";
 import CTABanner from "@/components/sections/CTABanner";
-import { store } from "@/lib/db";
+import { store, connectDB } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-export default function Home() {
+export default async function Home() {
+  await connectDB();
+
   const posts = store
     .all("blogPosts")
     .filter((p) => p.published)

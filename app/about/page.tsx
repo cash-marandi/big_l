@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Target, Lightbulb, Shield, Users } from "lucide-react";
-import { store } from "@/lib/db";
+import { store, connectDB } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -15,7 +15,8 @@ const values = [
   { icon: Users, title: "Collaboration", description: "Working closely with clients for mutual success." },
 ];
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  await connectDB();
   const team = store
     .all("webTeam")
     .filter((m) => m.active)
