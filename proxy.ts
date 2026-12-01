@@ -1,9 +1,16 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-// Optimistic auth check (cookie presence only). Real authorization is enforced
-// in the data layer (see lib/auth.ts requireUser) and route handlers.
-export function proxy(request: NextRequest) {
+// Runs before every matched request (Node.js runtime on Vercel). Ensures the
+// MongoDB connection + cache are ready before any page/route reads the store.
+export async function proxy(request: NextRequest) {
+  try {
+    const { connectDB } = await import("./lib/db");
+    await connectDB();
+  } catch (e) {
+    console.error("[proxy] DB connect failed:", e instanceof Error ? e.message : e);
+  }
+
   const { pathname } = request.nextUrl;
   const token = request.cookies.get("sg_session")?.value;
 
@@ -16,7 +23,6 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Already logged in and visiting the login page -> go to dashboard.
   if (pathname === "/login" && token) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
@@ -25,5 +31,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/portal/:path*", "/login"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|woff|woff2|ttf).*).*)"],
 };
