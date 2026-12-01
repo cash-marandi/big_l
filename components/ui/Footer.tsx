@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { Phone, Mail, MapPin, ArrowUp } from "lucide-react";
 
 // Custom social icons as SVG components
@@ -32,6 +33,19 @@ export default function Footer() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const pathname = usePathname();
+  // Hide the public footer inside the platform (dashboard/portal/login).
+  if (
+    pathname?.startsWith("/dashboard") ||
+    pathname?.startsWith("/portal") ||
+    pathname?.startsWith("/login") ||
+    pathname?.startsWith("/quote") ||
+    pathname?.startsWith("/invoice") ||
+    pathname?.startsWith("/share")
+  ) {
+    return null;
+  }
+
   return (
     <footer className="bg-[var(--earth-dark)] text-white relative overflow-hidden">
       {/* Decorative Elements */}
@@ -58,19 +72,25 @@ export default function Footer() {
             </p>
             <div className="flex gap-4">
               <a
-                href="#"
+                href="https://www.facebook.com"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-[var(--clay-brown)] transition-colors duration-300"
               >
                 <FacebookIcon />
               </a>
               <a
-                href="#"
+                href="https://www.linkedin.com"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-[var(--clay-brown)] transition-colors duration-300"
               >
                 <LinkedinIcon />
               </a>
               <a
-                href="#"
+                href="https://www.instagram.com"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-[var(--clay-brown)] transition-colors duration-300"
               >
                 <InstagramIcon />
@@ -179,10 +199,10 @@ export default function Footer() {
             </a>
           </div>
           <div className="flex items-center gap-6">
-            <Link href="#" className="text-white/50 hover:text-white/70 text-sm transition-colors">
+            <Link href="/privacy" className="text-white/50 hover:text-white/70 text-sm transition-colors">
               Privacy Policy
             </Link>
-            <Link href="#" className="text-white/50 hover:text-white/70 text-sm transition-colors">
+            <Link href="/terms" className="text-white/50 hover:text-white/70 text-sm transition-colors">
               Terms of Service
             </Link>
           </div>

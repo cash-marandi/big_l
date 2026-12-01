@@ -32,6 +32,19 @@ export default function Navigation() {
     return pathname.startsWith(href);
   };
 
+  // Hide the public site navigation inside the platform (dashboard/portal/login).
+  // Placed AFTER all hooks so hook order stays consistent across renders.
+  if (
+    pathname?.startsWith("/dashboard") ||
+    pathname?.startsWith("/portal") ||
+    pathname?.startsWith("/login") ||
+    pathname?.startsWith("/quote") ||
+    pathname?.startsWith("/invoice") ||
+    pathname?.startsWith("/share")
+  ) {
+    return null;
+  }
+
   return (
     <nav
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
@@ -82,6 +95,16 @@ export default function Navigation() {
                 />
               </Link>
             ))}
+            <Link
+              href="/login"
+              className={`font-medium text-sm tracking-wide transition-colors duration-300 ${
+                isScrolled
+                  ? "text-[var(--earth-dark)] hover:text-[var(--clay-brown)]"
+                  : "text-white/90 hover:text-white"
+              }`}
+            >
+              Staff Login
+            </Link>
             <Link
               href="/contact"
               className={`px-6 py-2.5 rounded-full font-medium text-sm transition-all duration-300 ${
@@ -140,6 +163,13 @@ export default function Navigation() {
               {link.label}
             </Link>
           ))}
+          <Link
+            href="/login"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="block font-medium text-lg text-[var(--earth-dark)]"
+          >
+            Staff Login
+          </Link>
           <Link
             href="/contact"
             onClick={() => setIsMobileMenuOpen(false)}

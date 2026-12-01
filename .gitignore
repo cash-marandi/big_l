@@ -33,6 +33,11 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# runtime data (JSON store + uploads)
+/storage/db.json
+/storage/uploads
+!/storage/.gitkeep
+
 # vercel
 .vercel
 

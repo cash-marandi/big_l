@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Phone, Mail, MapPin, Send, CheckCircle } from "lucide-react";
 import Link from "next/link";
+import { api } from "@/lib/client";
 
 export default function ContactCTA() {
   const [formData, setFormData] = useState({
@@ -12,14 +13,25 @@ export default function ContactCTA() {
     message: "",
   });
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitted(true);
-    setTimeout(() => {
-      setIsSubmitted(false);
-      setFormData({ name: "", email: "", phone: "", message: "" });
-    }, 3000);
+    setError("");
+    setSubmitting(true);
+    try {
+      await api.post("/api/contact", formData);
+      setIsSubmitted(true);
+      setTimeout(() => {
+        setIsSubmitted(false);
+        setFormData({ name: "", email: "", phone: "", message: "" });
+      }, 4000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -146,12 +158,17 @@ export default function ContactCTA() {
                   />
                 </div>
 
+                {error && (
+                  <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>
+                )}
+
                 <button
                   type="submit"
-                  className="w-full py-4 bg-[var(--clay-brown)] text-white rounded-xl font-semibold flex items-center justify-center gap-2 hover:bg-[var(--clay-brown-dark)] transition-all duration-300"
+                  disabled={submitting}
+                  className="w-full py-4 bg-[var(--clay-brown)] text-white rounded-xl font-semibold flex items-center justify-center gap-2 hover:bg-[var(--clay-brown-dark)] transition-all duration-300 disabled:opacity-60"
                 >
-                  Send Message
-                  <Send className="w-5 h-5" />
+                  {submitting ? "Sending…" : "Send Message"}
+                  {!submitting && <Send className="w-5 h-5" />}
                 </button>
               </form>
             )}
