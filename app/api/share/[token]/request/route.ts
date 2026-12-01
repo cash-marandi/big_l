@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { store, type ShareLink } from "@/lib/db";
+import { store, connectDB, type ShareLink } from "@/lib/db";
 import { notifyAdmins, notifyProjectManager } from "@/lib/notify";
 import { readJson } from "@/lib/server";
 
@@ -9,6 +9,7 @@ type Ctx = { params: Promise<{ token: string }> };
 
 export async function POST(req: NextRequest, ctx: Ctx) {
   try {
+    await connectDB();
     const { token } = await ctx.params;
     const sl = store.findOne<ShareLink>("shareLinks", (s) => s.token === token && s.active);
     if (!sl) return NextResponse.json({ error: "Link not found" }, { status: 404 });
