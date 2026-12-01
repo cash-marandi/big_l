@@ -1,14 +1,18 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { connectDB } from "./lib/db";
 
 // Runs before every matched request (Node.js runtime on Vercel). Ensures the
 // MongoDB connection + cache are ready before any page/route reads the store.
 export async function proxy(request: NextRequest) {
-  try {
-    const { connectDB } = await import("./lib/db");
-    await connectDB();
-  } catch (e) {
-    console.error("[proxy] DB connect failed:", e instanceof Error ? e.message : e);
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      await connectDB();
+      break;
+    } catch (e) {
+      console.error(`[proxy] DB connect attempt ${attempt} failed:`, e instanceof Error ? e.message : e);
+      if (attempt < 3) await new Promise((r) => setTimeout(r, 2000));
+    }
   }
 
   const { pathname } = request.nextUrl;
